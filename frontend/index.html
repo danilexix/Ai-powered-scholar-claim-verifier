@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim Verifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --teal:#0a6b6b;--teal-d:#053f40;--teal-l:#d7ebe8;--yellow:#f4b73f;--yellow-d:#d9982a;
+  --ink:#0d2b2c;--muted:#4b6a6a;--paper:#edf6f4;--card:#fff;--line:#c9dddb;
+  --sup:#157a51;--supbg:#dff3e8;--con:#c0432f;--conbg:#fbe5df;--neu:#64797a;--neubg:#e6eeed;
+  --display:"Bricolage Grotesque","Trebuchet MS",sans-serif;--body:"Figtree",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{
+  --teal:#2aa6a0;--teal-d:#031f20;--teal-l:#123a3b;--ink:#e3f1ef;--muted:#9bbab8;--paper:#0a1819;--card:#11292a;--line:#1f4445;
+  --sup:#55d39c;--supbg:#123b2c;--con:#ff9483;--conbg:#3d1f1b;--neu:#9ab3b2;--neubg:#1b3435}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body)}
+a{color:var(--teal);font-weight:600}
+:focus-visible{outline:3px solid var(--teal-d);outline-offset:2px}
+.hero :focus-visible{outline-color:var(--yellow)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* hero */
+.hero{background:var(--teal-d) radial-gradient(circle at 1px 1px,rgba(255,255,255,.09) 1px,transparent 0) 0 0/22px 22px;
+  color:#fff;padding:44px 0 40px;border-bottom:8px solid var(--yellow)}
+h1{font:800 clamp(2rem,5vw,3.4rem)/1.05 var(--display);margin:0 0 12px;letter-spacing:-.02em;max-width:16ch}
+.lede{margin:0 0 26px;max-width:58ch;color:#cfe6e3;font-size:1.05rem}
+form{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+textarea{flex:1 1 440px;min-height:92px;padding:16px 18px;border:3px solid transparent;border-radius:14px;
+  background:#fff;color:#0d2b2c;font:500 1.1rem/1.4 var(--body);resize:vertical}
+textarea:focus{border-color:var(--yellow);outline:none}
+.side{display:flex;flex-direction:column;gap:10px;flex:0 0 190px}
+select{font:500 .95rem var(--body);border-radius:10px;border:2px solid rgba(255,255,255,.35);padding:10px 12px;
+  background:rgba(255,255,255,.1);color:#fff}
+select option{color:#0d2b2c}
+button.go{flex:1;background:var(--yellow);color:var(--teal-d);border:0;border-radius:12px;padding:12px 16px;
+  font:800 1.05rem var(--display);cursor:pointer;box-shadow:0 4px 0 var(--yellow-d);transition:transform .08s,box-shadow .08s}
+button.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--yellow-d)}
+button.go:disabled{opacity:.6;cursor:wait}
+
+main{padding:26px 20px 70px}
+#status{margin:0 0 6px;color:var(--muted);font-weight:500}
+#err{margin:0 0 16px;padding:14px 16px;border-left:6px solid var(--con);background:var(--conbg);border-radius:8px;font-weight:500}
+
+/* verdict */
+.verdict{background:var(--card);border:1px solid var(--line);border-left:12px solid var(--yellow);border-radius:14px;
+  padding:22px 26px;margin:0 0 24px;box-shadow:0 6px 18px rgba(5,63,64,.08)}
+.checked{margin:0 0 4px;color:var(--muted);font-size:.95rem}
+.vlabel{font:800 clamp(1.7rem,3.4vw,2.4rem)/1.1 var(--display);margin:0 0 12px;letter-spacing:-.01em}
+.v-supported .vlabel{color:var(--sup)}.v-contradicted .vlabel{color:var(--con)}
+.v-mixed .vlabel{color:var(--yellow-d)}.v-insufficient .vlabel{color:var(--neu)}
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 13px;font-weight:600;font-size:.92rem}
+.pill.s{background:var(--supbg);color:var(--sup)}.pill.c{background:var(--conbg);color:var(--con)}.pill.n{background:var(--neubg);color:var(--neu)}
+.meter{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-weight:600;font-size:.92rem}
+.track{flex:0 1 260px;height:12px;border-radius:99px;background:var(--teal-l);overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--yellow));border-radius:99px;
+  animation:grow .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{width:0!important}}
+@media(prefers-reduced-motion:reduce){.fill{animation:none}}
+.verdict p{margin:0 0 8px;max-width:72ch}.small{color:var(--muted);font-size:.88rem}
+.tool{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+.tool button{font:600 .9rem var(--body);border:2px solid var(--teal);background:transparent;color:var(--teal);
+  border-radius:10px;padding:8px 14px;cursor:pointer}
+.tool button:hover{background:var(--teal);color:#fff}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.chips{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.chip{padding:7px 15px;border-radius:999px;cursor:pointer;font:600 .9rem var(--body);border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* evidence */
+.ev{background:var(--card);border:1px solid var(--line);border-left:7px solid var(--neu);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.ev.supports{border-left-color:var(--sup)}.ev.contradicts{border-left-color:var(--con)}
+.ev.flash{box-shadow:0 0 0 4px var(--yellow)}
+.ev h3{font:700 1.08rem/1.3 var(--display);margin:0 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--muted);font-size:.87rem;margin-bottom:10px}
+.tag{display:inline-block;border-radius:6px;padding:2px 10px;font-weight:700;font-size:.85rem}
+.supports .tag{background:var(--supbg);color:var(--sup)}.contradicts .tag{background:var(--conbg);color:var(--con)}.neutral .tag{background:var(--neubg);color:var(--neu)}
+blockquote{margin:10px 0;padding:8px 14px;background:var(--teal-l);border-left:4px solid var(--yellow);border-radius:0 8px 8px 0;font-style:italic}
+.ev p{margin:8px 0}
+
+/* map */
+.mapbox{position:sticky;top:12px;background:var(--teal-d);border-radius:16px;padding:12px;color:#d7ebe8;
+  --m-sup:#56dba2;--m-con:#ff907f;--m-neu:#9cbdbb;box-shadow:0 8px 24px rgba(5,63,64,.25)}
+.mapbox svg{width:100%;height:auto;display:block}
+.mapbox .small{color:#a9c9c6;margin:6px 6px 2px}
+.nodelabel{font:800 11px var(--body);fill:#053f40;pointer-events:none}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <h1>Does the research back it up?</h1>
+    <p class="lede">Paste a claim. The verifier reads paper abstracts from Semantic Scholar and OpenAlex, then shows which studies agree, which disagree, and how sure it is.</p>
+    <form id="f">
+      <textarea id="claim" maxlength="500" required minlength="8" aria-label="Claim to verify"
+        placeholder="Example: Spaced repetition improves long-term retention better than massed practice"></textarea>
+      <div class="side">
+        <select id="n" aria-label="Number of papers to read">
+          <option value="8">Read 8 papers</option><option value="12" selected>Read 12 papers</option>
+          <option value="18">Read 18 papers</option><option value="25">Read 25 papers</option>
+        </select>
+        <button class="go" id="go" type="submit">Verify claim</button>
+      </div>
+    </form>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="err" hidden role="alert"></div>
+  <section id="out" hidden></section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MAPCOL = {supports:"var(--m-sup)", contradicts:"var(--m-con)", neutral:"var(--m-neu)"};
+const TITLES = {supported:"Supported by the literature", contradicted:"Contradicted by the literature",
+  mixed:"Mixed evidence", insufficient:"Not enough evidence"};
+const STANCE = {supports:"Supports the claim", contradicts:"Contradicts the claim", neutral:"Neutral or unrelated"};
+let DATA = null, FILTER = "all";
+
+$("#f").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("#err").hidden = true; $("#out").hidden = true;
+  $("#go").disabled = true;
+  $("#status").textContent = "Searching databases and reading abstracts. This usually takes 20 to 60 seconds.";
+  try {
+    const r = await fetch("/api/verify", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({claim: $("#claim").value.trim(), max_papers: +$("#n").value})});
+    const j = await r.json();
+    if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Check that the claim is 8 to 500 characters.");
+    DATA = j; FILTER = "all"; render();
+    $("#status").textContent = "";
+  } catch (err) {
+    $("#status").textContent = "";
+    $("#err").textContent = err.message; $("#err").hidden = false;
+  } finally { $("#go").disabled = false; }
+});
+
+function linkRefs(t){ return esc(t).replace(/\[(\d+)\]/g, '<a href="#ev-$1" data-ev="$1">[$1]</a>'); }
+
+function render(){
+  const d = DATA, v = d.verdict, c = v.counts;
+  $("#out").hidden = false;
+  $("#out").innerHTML = `
+    <div class="verdict v-${v.label}">
+      <p class="checked">Claim as checked: ${esc(d.normalized_claim)}</p>
+      <h2 class="vlabel">${TITLES[v.label]}</h2>
+      <div class="counts">
+        <span class="pill s">${c.supports} support</span>
+        <span class="pill c">${c.contradicts} contradict</span>
+        <span class="pill n">${c.neutral} neutral</span>
+      </div>
+      ${v.label!=="insufficient" ? `<div class="meter"><span>Confidence</span>
+        <div class="track" role="img" aria-label="Confidence ${Math.round(v.confidence*100)} percent"><div class="fill" style="width:${Math.round(v.confidence*100)}%"></div></div>
+        <span>${Math.round(v.confidence*100)}%</span></div>`:""}
+      <p>${linkRefs(v.summary)}</p>
+      <p class="small">Based on abstracts only, not full texts. ${d.meta.papers_read} papers read with ${esc(d.meta.model)}
+        in ${d.meta.seconds} seconds${d.meta.cached?" (saved result)":""}. Use this as a starting point for your own reading.</p>
+      <div class="tool"><button id="exp" type="button">Download JSON</button><button id="ref" type="button">Copy reference list</button></div>
+    </div>
+    <div class="grid">
+      <div>
+        <div class="chips" id="chips">${["all","supports","contradicts","neutral"].map(k =>
+          `<button type="button" class="chip" data-f="${k}" aria-pressed="${k===FILTER}">${k==="all"?"All papers":k[0].toUpperCase()+k.slice(1)}</button>`).join("")}</div>
+        <div id="list"></div>
+      </div>
+      <div class="mapbox"><svg id="map" viewBox="0 0 600 600" role="img" aria-label="Citation map of papers around the claim"></svg>
+        <p class="small">Each circle is a paper, sized by citations. Dashed lines show one retrieved paper citing another. Select a circle to jump to it.</p></div>
+    </div>`;
+  list(); map();
+  $("#chips").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if(!b) return;
+    FILTER = b.dataset.f; document.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x===b)); list(); });
+  $("#exp").onclick = () => { const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:"application/json"}));
+    a.download = "claim-verification.json"; a.click(); };
+  $("#ref").onclick = async () => { const t = d.evidence.map(e => `[${e.id}] ${e.authors.join(", ")} (${e.year}). ${e.title}. ${e.venue||""} ${e.doi?"https://doi.org/"+e.doi:e.url}`).join("\n");
+    await navigator.clipboard.writeText(t); $("#ref").textContent = "Copied"; setTimeout(()=>$("#ref").textContent="Copy reference list",1500); };
+  $("#out").addEventListener("click", e => { const a = e.target.closest("[data-ev]"); if(a){ e.preventDefault(); jump(+a.dataset.ev); }});
+}
+
+function list(){
+  const items = DATA.evidence.filter(e => FILTER==="all" || e.stance===FILTER);
+  $("#list").innerHTML = items.length ? items.map(e => `
+    <article class="ev ${e.stance}" id="ev-${e.id}">
+      <h3>[${e.id}] ${esc(e.title)}</h3>
+      <div class="meta"><span>${esc(e.authors.join(", "))}</span><span>${esc(e.year ?? "n.d.")}</span><span>${esc(e.venue || e.source)}</span><span>${e.citations} citations</span></div>
+      <span class="tag">${STANCE[e.stance]}${e.stance!=="neutral"?`, ${Math.round(e.confidence*100)}% sure`:""}</span>
+      ${e.evidence_sentence ? `<blockquote>${esc(e.evidence_sentence)}</blockquote>` : ""}
+      ${e.stance!=="neutral" && !e.verified_quote ? `<p class="small">The model's quote could not be matched to the abstract, so confidence was reduced.</p>`:""}
+      <p>${esc(e.reason)}</p>
+      <a href="${esc(e.doi ? "https://doi.org/"+e.doi : e.url)}" target="_blank" rel="noopener">Open paper</a>
+    </article>`).join("") : `<p class="small">No papers in this group.</p>`;
+}
+
+function jump(id){
+  if (FILTER!=="all"){ FILTER="all"; document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed", x.dataset.f==="all")); list(); }
+  const el = document.getElementById("ev-"+id); if(!el) return;
+  el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth", block:"center"});
+  el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1600);
+}
+
+function map(){
+  const cx=300, cy=300, groups={supports:[], contradicts:[], neutral:[]};
+  DATA.evidence.forEach(e => groups[e.stance].push(e));
+  const center = {supports:Math.PI, contradicts:0, neutral:Math.PI/2};
+  const span = {supports:Math.PI*0.75, contradicts:Math.PI*0.75, neutral:Math.PI*0.6};
+  const pos = {};
+  for (const k in groups){
+    const g = groups[k], n = g.length;
+    g.forEach((e,i) => {
+      const a = center[k] + (n===1 ? 0 : (i/(n-1)-0.5)*span[k]);
+      const r = k==="neutral" ? 215 : 150 + (i%2)*80;
+      pos[e.id] = {x: cx + r*Math.cos(a), y: cy + r*Math.sin(a), e};
+    });
+  }
+  let s = "";
+  DATA.edges.forEach(ed => { const a=pos[ed.source], b=pos[ed.target]; if(a&&b)
+    s += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#fff" stroke-width="1.2" stroke-dasharray="4 4" opacity=".55"/>`; });
+  Object.values(pos).forEach(p => { s += `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="${MAPCOL[p.e.stance]}" stroke-width="${p.e.stance==="neutral"?.8:1.8}" opacity="${p.e.stance==="neutral"?.35:.7}"/>`; });
+  s += `<circle cx="${cx}" cy="${cy}" r="54" fill="#f4b73f"/><circle cx="${cx}" cy="${cy}" r="62" fill="none" stroke="#f4b73f" stroke-opacity=".35" stroke-width="3"/>
+        <text x="${cx}" y="${cy+6}" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="18" fill="#053f40">Claim</text>`;
+  Object.values(pos).forEach(p => { const r = 11 + Math.min(11, Math.log2(1+p.e.citations));
+    s += `<g tabindex="0" role="button" data-ev="${p.e.id}" style="cursor:pointer"><title>${esc(p.e.title)} (${p.e.citations} citations)</title>
+      <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${MAPCOL[p.e.stance]}"/><text class="nodelabel" x="${p.x}" y="${p.y+4}" text-anchor="middle">${p.e.id}</text></g>`; });
+  s += `<text x="14" y="28" font-size="14" fill="var(--m-sup)" font-weight="700">Supports</text>
+        <text x="586" y="28" font-size="14" fill="var(--m-con)" font-weight="700" text-anchor="end">Contradicts</text>
+        <text x="300" y="588" font-size="14" fill="var(--m-neu)" font-weight="700" text-anchor="middle">Neutral or unrelated</text>`;
+  $("#map").innerHTML = s;
+  $("#map").querySelectorAll("g[data-ev]").forEach(g => g.addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){ e.preventDefault(); jump(+g.dataset.ev);} }));
+}
+</script>
+</body>
+</html>
